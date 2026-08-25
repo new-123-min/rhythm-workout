@@ -88,6 +88,7 @@
     text-transform:uppercase;color:var(--ink-faint);
     padding:7px 10px;
   }
+  #coachVersion{position:absolute;right:10px;top:7px;z-index:6;font-family:var(--font-num);font-size:10px;font-weight:800;letter-spacing:.1em;color:#55E6A5}
   #camWrap{aspect-ratio:4/3;background:#0A1119}
   #cam{display:none}
   #camCanvas,#laneCanvas{display:block;width:100%;height:100%}
@@ -234,7 +235,7 @@
   <div class="topbar">
     <div class="brand">
       <h1>리듬 운동</h1>
-      <div class="sub">Pose FSM Prototype · v0.1</div>
+      <div class="sub">Pose FSM Prototype · COACH v0.4</div>
     </div>
     <div class="readout">
       <div class="stat"><span class="k">Score</span><span class="v" id="score">0</span></div>
@@ -246,6 +247,7 @@
   <div class="stage">
     <div class="panel" id="camWrap">
       <span class="tag">Camera</span>
+      <span id="coachVersion">COACH v0.4</span>
       <video id="cam" playsinline muted></video>
       <video id="remoteVideo" playsinline autoplay muted></video>
       <canvas id="camCanvas" width="640" height="480"></canvas>
@@ -630,7 +632,7 @@ function targetExercise(){
   if(!S.running||S.mode!=="game"||!S.chart.length)return null;
   let best=null,d=Infinity,idx=0;
   S.chart.forEach((n,i)=>{if(n.judged)return;const nd=Math.abs(n.t-S.now);if(nd<d){d=nd;best=n;idx=i;}});
-  return d<1700&&best?{e:EXBY[best.ex],note:best,index:idx,dt:best.t-S.now}:null;
+  return best?{e:EXBY[best.ex],note:best,index:idx,dt:best.t-S.now}:null;
 }
 function buildCoach(p,torso){
   const target=targetExercise();if(!target)return null;
@@ -825,7 +827,7 @@ function drawAvatar(){
   const target=targetExercise();if(!target)return;
   const w=camCv.width,h=camCv.height,W=Math.min(170,w*.27),H=W*1.2,x=w-W-14,y=h-H-14;
   const q=clamp(1-target.dt/900,0,1),P=avatarPose(target.e.id,q,target.index),pt=k=>[x+P[k][0]*W,y+P[k][1]*H];
-  camCtx.save();camCtx.fillStyle="rgba(8,14,22,.83)";camCtx.strokeStyle=target.e.hex;camCtx.lineWidth=2;camCtx.beginPath();camCtx.roundRect(x,y,W,H,8);camCtx.fill();camCtx.stroke();
+  camCtx.save();camCtx.fillStyle="rgba(8,14,22,.83)";camCtx.strokeStyle=target.e.hex;camCtx.lineWidth=2;roundRect(camCtx,x,y,W,H,8);camCtx.fill();camCtx.stroke();
   camCtx.font=`700 ${Math.max(11,W*.08)}px Pretendard`;camCtx.textAlign="center";camCtx.fillStyle="#E8EEF4";camCtx.fillText(`견본 · ${target.e.name}`,x+W/2,y+17);
   const links=[["ls","rs"],["ls","lh"],["rs","rh"],["lh","rh"],["ls","le"],["le","lw"],["rs","re"],["re","rw"],["lh","lk"],["lk","la"],["rh","rk"],["rk","ra"]];
   camCtx.strokeStyle=target.e.hex;camCtx.lineWidth=Math.max(6,W*.045);camCtx.lineCap="round";camCtx.shadowColor=target.e.hex;camCtx.shadowBlur=8;
@@ -841,7 +843,7 @@ function drawCoachOverlay(lm){
   const w=camCv.width,h=camCv.height,mirror=document.getElementById("mirror").checked;
   for(const a of S.coach.arrows){const k=lm[a.i];if(!k||(k.visibility??1)<.35)continue;const x=(mirror?1-k.x:k.x)*w,y=k.y*h;drawArrow(camCtx,x,y,a.dx,a.dy,S.coach.color);}
   const text=S.coach.text,fs=Math.max(15,w/36);camCtx.font=`800 ${fs}px Pretendard`;const tw=camCtx.measureText(text).width+30;
-  camCtx.fillStyle="rgba(7,12,18,.82)";camCtx.beginPath();camCtx.roundRect((w-tw)/2,h-82,tw,42,21);camCtx.fill();camCtx.fillStyle=S.coach.color;camCtx.textAlign="center";camCtx.fillText(text,w/2,h-54);
+  camCtx.fillStyle="rgba(7,12,18,.82)";roundRect(camCtx,(w-tw)/2,h-82,tw,42,21);camCtx.fill();camCtx.fillStyle=S.coach.color;camCtx.textAlign="center";camCtx.fillText(text,w/2,h-54);
 }
 
 function drawCamMulti(lms){
@@ -882,9 +884,6 @@ function drawCam(lm){
   }
   camCtx.restore();
 
-  drawCoachOverlay(lm);
-  drawAvatar();
-
   if(S.camOn && !S.bodyOK){
     camCtx.fillStyle="rgba(16,25,34,.72)";
     camCtx.fillRect(0,h-46,w,46);
@@ -893,6 +892,8 @@ function drawCam(lm){
     camCtx.textAlign="center";
     camCtx.fillText("전신이 보이지 않습니다 — 뒤로 물러나세요", w/2, h-17);
   }
+  drawCoachOverlay(lm);
+  drawAvatar();
 }
 
 function drawLane(){
